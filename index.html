@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Live Lineup — Fox One</title>
+<style>
+  @font-face{
+    font-family:"Fox Sans";
+    src:url(assets/fonts/FoxSans.woff) format("woff");
+    font-weight:100 900;
+    font-display:block;
+  }
+  :root{
+    color-scheme: dark;
+    --black:#000;
+    --white:#fff;
+    --base-primary:#1a1a1a;
+    --red-tertiary:#9e0022;
+    --accent-red-darker:#c10024;
+    --gray-300:#a2a2a2;
+    --labels-primary:rgba(255,255,255,.85);
+    --labels-secondary:rgba(255,255,255,.7);
+    --white-20:rgba(255,255,255,.2);
+    --fox:"Fox Sans","Helvetica Neue",system-ui,-apple-system,sans-serif;
+    box-sizing:border-box;
+    padding-top:env(safe-area-inset-top,0px);
+    padding-bottom:env(safe-area-inset-bottom,0px);
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{margin:0;background:#000;color:var(--white);font-family:var(--fox);font-optical-sizing:auto;-webkit-font-smoothing:antialiased}
+  body{overflow:hidden;height:100%;display:grid;place-items:center}
+  #stage{width:1920px;height:1080px;position:relative;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;transform-origin:center center;background:#000}
+
+  /* ---------- Hero ---------- */
+  .hero{position:relative;height:859px;display:flex;align-items:flex-end;padding:0 120px 64px}
+  .hero-bg{position:absolute;inset:0;overflow:hidden}
+  .hero-art{position:absolute;inset:0;transition:opacity .45s ease}
+  .hero-art::after{content:"";position:absolute;inset:0;
+    background:linear-gradient(to bottom,transparent 79%,#000 100%),
+               linear-gradient(210deg,transparent 34%,rgba(0,0,0,.4) 64%,#000 100%)}
+  .lockup{position:relative;max-width:684px;display:flex;flex-direction:column;gap:24px}
+  .hero-title{font-size:72px;font-weight:700;line-height:1.02;letter-spacing:-.02em;margin:0;text-transform:uppercase}
+  .callout{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+  .badge{display:inline-flex;align-items:center;gap:4px;height:27px;padding:0 6px;border-radius:4px;
+    background:var(--base-primary);font-size:16px;font-weight:700;filter:drop-shadow(0 0 5px rgba(0,0,0,.5))}
+  .badge.live{background:var(--red-tertiary)}
+  .dot{width:6px;height:6px;border-radius:50%;background:#fff}
+  .meta{font-size:20px;font-weight:500}
+  .subtitle{font-size:20px;font-weight:700;color:var(--labels-primary);margin:0}
+  .insight{display:flex;gap:8px;align-items:flex-start;font-size:20px;font-weight:500;color:var(--labels-primary)}
+  .insight svg{flex:0 0 auto;margin-top:2px}
+  .buttons{display:flex;gap:24px;align-items:center;margin-top:8px}
+  .btn-watch{display:inline-flex;align-items:center;gap:10px;height:60px;padding:0 28px;border:0;border-radius:100px;
+    background:#fff;color:#000;font-family:inherit;font-size:20px;font-weight:700;cursor:pointer;transition:transform .15s}
+  .btn-circ{width:60px;height:60px;border-radius:100px;border:2px solid var(--white-20);background:transparent;color:#fff;
+    display:grid;place-items:center;cursor:pointer;transition:background .15s,border-color .15s}
+  .btn-circ:hover,.btn-circ:focus-visible{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.5);outline:none}
+  .btn-circ.on{background:#fff;color:#000;border-color:#fff}
+  .btn-watch:hover{transform:scale(1.03)}
+
+  /* ---------- Nav ---------- */
+  .nav{position:absolute;top:0;left:0;right:0;z-index:10;
+    display:flex;align-items:center;justify-content:space-between;padding:36px 120px}
+  .wordmark{display:flex;align-items:center;gap:8px;font-weight:700;font-size:28px;letter-spacing:.02em}
+  .wordmark .one{background:#fff;color:#000;border-radius:3px;padding:1px 7px}
+  .navlinks{display:flex;gap:24px;align-items:center}
+  .navlink{height:60px;padding:0 24px;border-radius:10px;border:0;background:transparent;cursor:pointer;
+    font-family:inherit;font-size:24px;font-weight:600;color:var(--labels-secondary);transition:background .15s,color .15s}
+  .navlink[aria-current="page"]{background:var(--white-20);color:#fff}
+  .navlink.focused{box-shadow:0 0 0 3px #fff;color:#fff}
+  .btn-watch.focused,.btn-circ.focused{box-shadow:0 0 0 3px #fff}
+  .navlink:hover{color:#fff}
+
+  /* ---------- Rail ---------- */
+  .section{padding:0}
+  .section + .section{margin-top:96px}
+  .section:first-of-type{margin-top:40px}
+  .section:last-of-type{padding-bottom:64px}
+  .rail-head{display:flex;align-items:center;gap:12px;padding:0 120px;margin-bottom:24px}
+  .rail-title{font-size:32px;font-weight:700;margin:0}
+  .pulse{position:relative;width:24px;height:24px}
+  .pulse span{position:absolute;left:50%;top:50%;border-radius:50%;background:var(--accent-red-darker);transform:translate(-50%,-50%)}
+  .pulse .c{width:10px;height:10px}
+  .pulse .m{width:20px;height:20px;opacity:.35;animation:pl 2s ease-out infinite}
+  .pulse .o{width:32px;height:32px;opacity:.18;animation:pl 2s ease-out infinite .4s}
+  @keyframes pl{0%{transform:translate(-50%,-50%) scale(.5);opacity:.5}100%{transform:translate(-50%,-50%) scale(1.25);opacity:0}}
+
+  .viewport{overflow-x:auto;overflow-y:hidden;scroll-behavior:smooth;scroll-padding-inline:120px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .viewport::-webkit-scrollbar,#stage::-webkit-scrollbar{display:none}
+  .row{display:flex;gap:32px;padding:14px 120px 10px;width:max-content}
+
+  .card{flex:0 0 auto;width:213px;background:none;border:0;padding:0;margin:0;color:inherit;font-family:inherit;
+    text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:16px}
+  .card:focus{outline:none}
+  .poster{position:relative;width:100%;aspect-ratio:212.43/318.64;border-radius:16px;overflow:hidden;
+    box-shadow:0 0 0 0 #fff;transition:box-shadow .2s}
+  .card.focused .poster{box-shadow:0 0 0 3px #fff}
+  .poster-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .poster::after{content:"";position:absolute;inset:0;
+    background:linear-gradient(to bottom,transparent 72%,rgba(0,0,0,.35) 100%)}
+  .plockup{position:absolute;left:16px;right:16px;bottom:16px;z-index:2;display:flex;flex-direction:column;align-items:center;gap:12px}
+  .showlogo{font-size:15px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;text-align:center;line-height:1.15;
+    text-shadow:0 2px 8px rgba(0,0,0,.8)}
+  .netmark{font-size:11px;font-weight:700;letter-spacing:.14em;color:rgba(255,255,255,.92);text-transform:uppercase}
+  .bar{width:100%;height:4px;border-radius:100px;background:rgba(255,255,255,.23);overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:100px;background:var(--accent-red-darker)}
+  .cardmeta{display:flex;flex-direction:column;gap:8px}
+  .cardtitle{font-size:20px;font-weight:600;margin:0}
+  .cwmeta,.cardtitle{position:relative}
+  .mq{overflow:hidden;white-space:nowrap;position:relative}
+  .mq.over{
+    -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 20px),transparent 100%);
+            mask-image:linear-gradient(to right,#000 calc(100% - 20px),transparent 100%)}
+  .mq > span{display:inline-block;will-change:transform}
+  .mq.run > span{animation:marquee var(--mq-dur,6s) linear infinite}
+  .mq.run{
+    -webkit-mask-image:linear-gradient(to right,transparent 0,#000 20px,#000 calc(100% - 20px),transparent 100%);
+            mask-image:linear-gradient(to right,transparent 0,#000 20px,#000 calc(100% - 20px),transparent 100%);
+  }
+  @keyframes marquee{
+    0%,18%   {transform:translateX(0)}
+    82%,100% {transform:translateX(calc(-1 * var(--mq-dist,0px)))}
+  }
+  .cardstatus{font-size:18px;font-weight:400;color:var(--gray-300);margin:0;white-space:nowrap}
+
+  .edge{position:absolute;top:0;bottom:0;width:120px;pointer-events:none;z-index:3}
+  .rail-wrap{position:relative}
+  .edge.l{left:0;background:linear-gradient(to right,#000 20%,transparent)}
+  .edge.r{right:0;background:linear-gradient(to left,#000 20%,transparent)}
+
+  /* personalized nav */
+  .pnav{display:flex;gap:32px;padding:0 120px;width:max-content}
+  .ptile{flex:0 0 auto;width:253.33px;height:163.23px;border-radius:16px;overflow:hidden;
+    display:grid;place-items:center;padding:24px;cursor:pointer;border:1px solid rgba(72,85,103,0);
+    backdrop-filter:blur(20px);color:#fff;font-family:inherit;
+    background:linear-gradient(93deg,rgba(126,133,142,.08) 22%,rgba(126,133,142,0) 42%),
+               linear-gradient(120deg,rgba(72,85,103,.4) 0%,rgba(72,85,103,0) 71%);
+    transition:border-color .18s,background .18s}
+  .ptile:hover,.ptile:focus-visible{outline:none;border-color:rgba(255,255,255,.35)}
+  .ptile.focused{box-shadow:0 0 0 3px #fff;border-color:transparent}
+  .ptile .label{font-size:28px;line-height:32px;font-weight:700;text-align:center}
+  .ptile .serif{font-family:Georgia,"Times New Roman",serif;font-size:34px;font-weight:400;letter-spacing:.01em}
+  .ptile .cond{font-size:30px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+  .ptile .ital{font-style:italic;font-size:32px;font-weight:800;letter-spacing:.02em}
+  .ptile .hubs{display:flex;gap:12px;align-items:center;justify-content:center;font-size:32px;font-weight:700}
+
+  /* clips (node 6279:312670) */
+  .railhead{display:flex;align-items:center;gap:24px;padding:0 120px;margin-bottom:24px}
+  .railhead .rail-title{flex:1 0 0;min-width:0}
+  .tabs{display:flex;gap:8px;align-items:center}
+  .tab{height:48px;padding:0 24px;border:0;border-radius:10px;background:transparent;cursor:pointer;
+    font-family:inherit;font-size:20px;font-weight:600;color:var(--labels-secondary);white-space:nowrap;
+    transition:background .15s,color .15s}
+  .tab[aria-pressed="true"]{background:var(--white-20);color:#fff}
+  .tab.focused{box-shadow:0 0 0 3px #fff;color:#fff}
+
+  .clips{display:flex;gap:32px;padding:0 120px;width:max-content}
+  .clip{flex:0 0 auto;width:310px;background:none;border:0;padding:0;margin:0;color:inherit;
+    font-family:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:16px}
+  .clip:focus{outline:none}
+  .thumb{position:relative;width:100%;aspect-ratio:396/223;border-radius:16px;overflow:hidden;
+    display:flex;align-items:flex-end;justify-content:flex-end;padding:16px;transition:box-shadow .2s}
+  .clip.focused .thumb{box-shadow:0 0 0 3px #fff}
+  .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .dur{position:relative;z-index:2;background:rgba(0,0,0,.64);border-radius:8px;padding:6px 12px;
+    font-size:16px;font-weight:700;line-height:1;color:#fff}
+  .clipmeta{display:flex;flex-direction:column;gap:8px}
+  .cliptitle{font-size:20px;font-weight:600;margin:0}
+  .clipdate{font-size:18px;font-weight:400;color:var(--gray-300);margin:0;white-space:nowrap}
+
+  /* Riley variants — wireframe */
+  .wfcap{padding:0 120px;margin:0 0 12px;font-size:18px;color:#6b6b6b;letter-spacing:.01em}
+  .attr{width:56px;height:56px;border-radius:12px;display:grid;place-items:center;flex:0 0 auto;
+    font-size:17px;font-weight:700;letter-spacing:.02em;color:#fff}
+  .railhead .attr + .rail-title{flex:1 0 0}
+  .utabs{display:flex;gap:32px;align-items:center}
+  .utab{position:relative;background:none;border:0;padding:4px 0 10px;cursor:pointer;font-family:inherit;
+    font-size:20px;font-weight:500;color:var(--labels-secondary);white-space:nowrap;
+    display:flex;align-items:center;gap:10px;transition:color .15s}
+  .utab[aria-pressed="true"]{color:#fff}
+  .utab[aria-pressed="true"]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;
+    border-radius:2px;background:#fff}
+  .utab.focused{color:#fff;box-shadow:0 0 0 3px #fff;border-radius:6px;padding-inline:8px}
+  .teambadge{width:30px;height:22px;border-radius:5px;display:grid;place-items:center;
+    font-size:11px;font-weight:700;letter-spacing:.02em;color:#fff;flex:0 0 auto}
+  .fav{color:#ffd24a;font-size:16px;line-height:1}
+  .wfthumb{position:relative;width:100%;aspect-ratio:396/223;border-radius:16px;overflow:hidden;
+    background:#262b35;display:flex;align-items:flex-end;justify-content:flex-end;padding:16px;
+    transition:box-shadow .2s}
+  .clip.focused .wfthumb{box-shadow:0 0 0 3px #fff}
+
+  /* continue watching */
+  .cw{display:flex;gap:32px;padding:0 120px;width:max-content}
+  .cwcard{flex:0 0 auto;width:253px;background:none;border:0;padding:0;margin:0;color:inherit;
+    font-family:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:16px}
+  .cwcard:focus{outline:none}
+  .cwposter{position:relative;width:100%;aspect-ratio:252.68/379.02;border-radius:16px;overflow:hidden;
+    display:flex;align-items:flex-end;padding:24px;transition:box-shadow .2s}
+  .cwcard.focused .cwposter{box-shadow:0 0 0 3px #fff}
+  .cwposter::after{content:"";position:absolute;inset:0;
+    background:linear-gradient(to bottom,transparent 80%,rgba(0,0,0,.6) 100%)}
+  .cwbar{position:relative;z-index:2;width:100%;height:4px;border-radius:100px;background:rgba(255,255,255,.23);overflow:hidden}
+  .cwbar i{display:block;height:100%;border-radius:100px;background:#fff}
+  .cwmeta{font-size:20px;font-weight:500;margin:0}
+  .ph{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;
+    font-size:17px;font-weight:600;color:rgba(255,255,255,.72);letter-spacing:.02em}
+
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+
+<nav class="nav">
+  <div class="wordmark">FOX <span class="one">ONE</span></div>
+  <div class="navlinks">
+    <button class="navlink" aria-label="Search">⌕</button>
+    <button class="navlink" aria-current="page">Home</button>
+    <button class="navlink">Live</button>
+    <button class="navlink">Hubs</button>
+    <button class="navlink">My Stuff</button>
+  </div>
+  <button class="btn-circ" aria-label="Profile">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
+  </button>
+</nav>
+
+<header class="hero">
+  <div class="hero-bg"><div class="hero-art" id="heroArt"></div></div>
+  <div class="lockup">
+    <h1 class="hero-title" id="hTitle">NLCS Game 3</h1>
+    <div class="callout">
+      <span class="badge live"><span class="dot"></span>LIVE</span>
+      <span class="badge">4K</span>
+      <span class="meta" id="hLeague">MLB</span>
+      <span class="meta" id="hDate">OCT 14</span>
+      <span class="meta" id="hTime">6:00P</span>
+    </div>
+    <p class="subtitle" id="hSub">NLCS GAME 3</p>
+    <div class="insight">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 5.8L19.7 9l-4.6 3.6 1.6 5.9L12 15.2 7.3 18.5l1.6-5.9L4.3 9l5.8-1.2z"/></svg>
+      <span id="hInsight">Dodgers power meets Brewers pitching in a tight NL clash</span>
+    </div>
+    <div class="buttons">
+      <button class="btn-watch" id="watchBtn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>
+        Watch Live
+      </button>
+      <button class="btn-circ" id="addBtn" aria-pressed="false" aria-label="Add to My Stuff">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <button class="btn-circ" id="bellBtn" aria-pressed="false" aria-label="Set reminder">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 10-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21a2 2 0 004 0"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<section class="section">
+  <div class="rail-head">
+    <h2 class="rail-title">Live Lineup</h2>
+    <div class="pulse" aria-hidden="true"><span class="o"></span><span class="m"></span><span class="c"></span></div>
+  </div>
+  <div class="rail-wrap">
+    <div class="edge l"></div><div class="edge r"></div>
+    <div class="viewport" id="viewport">
+      <div class="row" id="row" role="listbox" aria-label="Live Lineup" tabindex="0"></div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="rail-wrap">
+    <div class="edge l"></div><div class="edge r"></div>
+    <div class="viewport"><div class="pnav" id="pnav" role="listbox" aria-label="Personalized nav" tabindex="0"></div></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="railhead">
+    <h2 class="rail-title">NFL Highlights</h2>
+    <div class="tabs" id="cliptabs"></div>
+  </div>
+  <div class="rail-wrap">
+    <div class="edge l"></div><div class="edge r"></div>
+    <div class="viewport"><div class="clips" id="clips" role="listbox" aria-label="NFL Highlights" tabindex="0"></div></div>
+  </div>
+</section>
+
+
+<section class="section">
+  <p class="wfcap">2b · Sports Highlights, league sub-nav</p>
+  <div class="railhead">
+    <span class="attr" style="background:#1f3a73">FS1</span>
+    <h2 class="rail-title">FOX Sports Highlights</h2>
+    <div class="utabs" id="tabs2b"></div>
+  </div>
+  <div class="rail-wrap">
+    <div class="edge l"></div><div class="edge r"></div>
+    <div class="viewport"><div class="clips" id="row2b" role="listbox" aria-label="FOX Sports Highlights" tabindex="0"></div></div>
+  </div>
+</section>
+
+<section class="section">
+  <p class="wfcap">1a · Attribution logo</p>
+  <div class="railhead">
+    <span class="attr" style="background:#2b4a9b;font-size:13px">NEWS</span>
+    <h2 class="rail-title">FOX News Highlights</h2>
+    <div class="utabs" id="tabs1a"></div>
+  </div>
+  <div class="rail-wrap">
+    <div class="edge l"></div><div class="edge r"></div>
+    <div class="viewport"><div class="clips" id="row1a" role="listbox" aria-label="FOX News Highlights" tabindex="0"></div></div>
+  </div>
+</section>
+
+<section class="section">
+  <p class="wfcap">2a · League row, team sub-nav</p>
+  <div class="railhead">
+    <span class="attr" style="background:#13294b;font-size:15px">NFL</span>
+    <h2 class="rail-title">NFL Highlights</h2>
+    <div class="utabs" id="tabs2a"></div>
+  </div>
+  <div class="rail-wrap">
+    <div class="edge l"></div><div class="edge r"></div>
+    <div class="viewport"><div class="clips" id="row2a" role="listbox" aria-label="NFL Highlights by team" tabindex="0"></div></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="rail-head"><h2 class="rail-title">Continue Watching</h2></div>
+  <div class="rail-wrap">
+    <div class="edge l"></div><div class="edge r"></div>
+    <div class="viewport"><div class="cw" id="cw" role="listbox" aria-label="Continue Watching" tabindex="0"></div></div>
+  </div>
+</section>
+
+</div>
+
+<script>
+const ITEMS = [
+  {title:"Braves vs Dodgers", league:"MLB", status:"Top 7th", sub:"NLCS GAME 3",
+   logo:"ATL · LAD", net:"FOX", prog:.82, date:"OCT 14", time:"6:00P",
+   insight:"Dodgers power meets Brewers pitching in a tight NL clash",
+   art:"assets/posters/dodgers.webp",
+   hero:"linear-gradient(115deg,#13274f 0%,#1f4b8e 45%,#ce1141 100%)"},
+
+  {title:"Jesse Watters Primetime", league:"FOX News", status:"Started 26m ago", sub:"PRIMETIME",
+   logo:"Jesse Watters Primetime", net:"FOX NEWS", prog:.38, date:"TONIGHT", time:"8:00P",
+   insight:"Top of the hour: the week's biggest political flashpoints",
+   art:"assets/posters/watters.webp",
+   hero:"linear-gradient(115deg,#0a1020 0%,#1b2a4a 55%,#3a4f7a 100%)"},
+
+  {title:"FOX 11 News at 1pm", league:"Local", status:"Started 26m ago", sub:"LOS ANGELES",
+   logo:"FOX 11 Los Angeles", net:"FOX", prog:.44, date:"TODAY", time:"1:00P",
+   insight:"Midday headlines and traffic across the Southland",
+   art:"assets/posters/fox11.webp",
+   hero:"linear-gradient(115deg,#14202e 0%,#2b4a6f 50%,#7aa6d4 100%)"},
+
+  {title:"Nebraska vs Oregon", league:"CFB", status:"2Q, 7:12", sub:"BIG TEN",
+   logo:"NEB · ORE", net:"FOX", prog:.46, date:"SAT", time:"4:30P",
+   insight:"Ducks defense has forced three turnovers in the half",
+   art:"assets/posters/nebore.webp",
+   hero:"linear-gradient(115deg,#0d2a1e 0%,#154733 50%,#e00122 100%)"},
+
+  {title:"The Claman Countdown", league:"FOX Business", status:"Started 26m ago", sub:"MARKETS",
+   logo:"The Claman Countdown", net:"FOX BUSINESS", prog:.52, date:"TODAY", time:"3:00P",
+   insight:"Final hour of trading with the Nasdaq near session highs",
+   art:"assets/posters/claman.webp",
+   hero:"linear-gradient(115deg,#0e2a24 0%,#2f6f5e 60%,#6fae9b 100%)"},
+
+  {title:"Baywatch", league:"FOX", status:"Started 56m ago", sub:"SERIES",
+   logo:"Baywatch", net:"FOX", prog:.68, date:"NOW", time:"2:00P",
+   insight:"Classic rerun block continues through the afternoon",
+   art:"assets/posters/baywatch.webp",
+   hero:"linear-gradient(115deg,#1d2b44 0%,#d94f2b 60%,#f2a65a 100%)"},
+
+  {title:"Joel Klatt Show", league:"FOX Sports", status:"Started 56m ago", sub:"CFB ANALYSIS",
+   logo:"Joel Klatt Show", net:"FOX", prog:.61, date:"TODAY", time:"12:00P",
+   insight:"Week 8 playoff picture and the three games that decide it",
+   art:"assets/posters/klatt.webp",
+   hero:"linear-gradient(115deg,#0f141c 0%,#3b4a63 55%,#64789b 100%)"},
+
+  {title:"FOX Weather", league:"FOX Weather", status:"Started 26m ago", sub:"LIVE COVERAGE",
+   logo:"FOX Weather", net:"FOX WEATHER", prog:.33, date:"NOW", time:"—",
+   insight:"Tracking a coastal system moving inland overnight",
+   art:"assets/posters/weather.webp",
+   hero:"linear-gradient(115deg,#0a2235 0%,#13456b 50%,#4fa3e3 100%)"},
+
+  {title:"UT El Paso vs Michigan", league:"CFB", status:"1Q, 13:12", sub:"NON-CONFERENCE",
+   logo:"UTEP · MICH", net:"FOX", prog:.18, date:"SAT", time:"7:30P",
+   insight:"Wolverines open at home with a heavy run script",
+   art:"assets/posters/utep.webp",
+   hero:"linear-gradient(115deg,#00274c 0%,#1b4a7a 55%,#ff8200 100%)"}
+];
+
+
+const LEAGUES = new Set(["MLB","CFB","NFL","NBA","NHL","MLS","WWE"]);
+
+/* ---------- Continue Watching (node 6178:157959) ---------- */
+const CW = [
+  {meta:"EMU vs MSU",            prog:.58, art:"linear-gradient(150deg,#1f4b2c 0%,#0b1a12 100%)"},
+  {meta:"S4 E3",                 prog:0,   art:"linear-gradient(150deg,#3a2d4f 0%,#120d1c 100%)"},
+  {meta:"S1 E1",                 prog:.58, art:"linear-gradient(150deg,#4a2b2b 0%,#1a0e0e 100%)"},
+  {meta:"Thursday, September 10",prog:.58, art:"linear-gradient(150deg,#243a52 0%,#0c141d 100%)"},
+  {meta:"13 Hours in Benghazi",  prog:.58, art:"linear-gradient(150deg,#56401f 0%,#1b140a 100%)"},
+  {meta:"Arizona vs BYU",        prog:.58, art:"linear-gradient(150deg,#1d3d6b 0%,#0a1524 100%)"},
+  {meta:"S14 E2",                prog:.58, art:"linear-gradient(150deg,#2f3a44 0%,#101418 100%)"}
+];
+
+/* ---------- Personalized nav (node 6257:256868) ---------- */
+const PNAV = [
+  {label:"News",               cls:"serif"},
+  {label:"Nvidia Spy Scandal", cls:"label"},
+  {label:"NFL",                cls:"cond"},
+  {label:"Iran Conflict",      cls:"cond"},
+  {label:"All Things Gordon",  cls:"serif"},
+  {label:"Sports",             cls:"ital"},
+  {label:"Live",               cls:"cond"},
+  {label:"Hubs",               cls:"hubs", icon:true}
+];
+
+/* ---------- Clips (node 6279:312670) ---------- */
+const CLIP_TABS = ["Post-Game Interviews","Press Conferences","Your Teams","League News"];
+const CLIP_SETS = {
+  "Post-Game Interviews":["Josh Allen","T.J. Hockenson","Jordan Love","Tyson Bagent","Kyren Williams","Josh Allen"],
+  "Press Conferences":   ["Sean McDermott","Kevin O'Connell","Matt LaFleur","Ben Johnson","Sean McVay","Sean McDermott"],
+  "Your Teams":          ["Bills: Week 12 recap","Vikings: Red-zone drive","Packers: Fourth-quarter stop",
+                          "Bears: Two-minute drill","Rams: Goal-line stand","Bills: Best throws"],
+  "League News":         ["Playoff picture shifts","Injury report roundup","Trade deadline fallout",
+                          "Rookie of the year race","Coaching hot seat","Week 13 preview"]
+};
+const CLIPS = [
+  {team:"Bills", title:"Josh Allen \u00b7 Bills",      date:"Today",       dur:"2:41", art:"assets/clips/allen.webp"},
+  {team:"Vikings", title:"T.J. Hockenson \u00b7 Vikings",date:"Yesterday",   dur:"0:57", art:"assets/clips/hock.webp"},
+  {team:"Packers", title:"Jordan Love \u00b7 Packers",   date:"Sun, Oct 11", dur:"3:18", art:"assets/clips/love.webp"},
+  {team:"Bears", title:"Tyson Bagent \u00b7 Bears",    date:"Sun, Oct 11", dur:"2:41", art:"assets/clips/bagent.webp"},
+  {team:"Rams", title:"Kyren Williams \u00b7 Rams",   date:"Sun, Oct 11", dur:"1:06", art:"assets/clips/kyren.webp"},
+  {team:"Bills", title:"Josh Allen \u00b7 Bills",      date:"Today",       dur:"2:41", art:"assets/clips/allen.webp"}
+];
+
+/* ---------- Riley variants (wireframe) ---------- */
+const WF_CLIPS = [
+  {dur:"4:28", date:"Today"},     {dur:"2:41", date:"Today"},
+  {dur:"0:57", date:"Yesterday"}, {dur:"3:18", date:"Sun, Oct 11"},
+  {dur:"2:41", date:"Sun, Oct 11"}
+];
+const SPORT_BEATS = ["Week 12 recap","Top plays of the week","Postgame reaction",
+                     "Coach press conference","Best catches"];
+const prefixed = p => SPORT_BEATS.map(s => p + ": " + s);
+
+const WF = {
+  "2b": {tabs:[{l:"NFL"},{l:"CFB"},{l:"NBA"},{l:"MLB"},{l:"NHL"},{l:"Soccer"}],
+         content:{
+           "NFL":    prefixed("NFL"),
+           "CFB":    prefixed("CFB"),
+           "NBA":    prefixed("NBA"),
+           "MLB":    prefixed("MLB"),
+           "NHL":    prefixed("NHL"),
+           "Soccer": prefixed("Soccer")
+         }},
+  "1a": {tabs:[{l:"Midterms"},{l:"Hurricane Atmos"},{l:"Cornell"},{l:"Fort Hood"},{l:"Iran Conflict"}],
+         content:{
+           "Midterms":["El-Sayed, Rogers clash in debate","President Trump heads upstate",
+                       "Stephen Miller slams Democrats","Impact of gas prices on midterms",
+                       "Early voting totals climb"],
+           "Hurricane Atmos":["Atmos makes landfall overnight","Gulf Coast begins evacuations",
+                              "Storm surge swamps the panhandle","Governor requests federal aid",
+                              "Tracking the five-day cone"],
+           "Cornell":["Campus protests enter third day","University president testifies",
+                      "Students describe the lockdown","Faculty senate calls emergency vote",
+                      "What happens to spring term"],
+           "Fort Hood":["Investigators release timeline","Base commander briefs reporters",
+                        "Families await word on the missing","Senator demands oversight hearing",
+                        "A look at the unit's record"],
+           "Iran Conflict":["Trump rules out US attack on Iran","Strait traffic slows to a crawl",
+                            "Allies split on next sanctions","Oil markets react to the standoff",
+                            "Inside the stalled talks"]
+         }},
+  "2a": {tabs:[{l:"Eagles",  b:"PHI", c:"#004c54", fav:true},
+               {l:"Raiders", b:"LV",  c:"#4a4a4a"},
+               {l:"Cowboys", b:"DAL", c:"#1b3c74"},
+               {l:"Chiefs",  b:"KC",  c:"#b8162c"},
+               {l:"Packers", b:"GB",  c:"#1c4630"},
+               {l:"49ers",   b:"SF",  c:"#9b2335"}],
+         content:{
+           "Eagles":  prefixed("Eagles"),  "Raiders": prefixed("Raiders"),
+           "Cowboys": prefixed("Cowboys"), "Chiefs":  prefixed("Chiefs"),
+           "Packers": prefixed("Packers"), "49ers":   prefixed("49ers")
+         }}
+};
+
+function fillVariantRow(rowEl, titles){
+  rowEl.innerHTML = '';
+  titles.forEach((title, i) => {
+    const c = WF_CLIPS[i % WF_CLIPS.length];
+    const b = document.createElement('button');
+    b.className = 'clip';
+    b.setAttribute('role','option');
+    b.setAttribute('aria-selected','false');
+    b.tabIndex = -1;
+    b.innerHTML = `
+      <div class="wfthumb"><span class="dur">${c.dur}</span></div>
+      <div class="clipmeta">
+        <p class="cliptitle mq"><span>${title}</span></p>
+        <p class="clipdate">${c.date}</p>
+      </div>`;
+    rowEl.appendChild(b);
+  });
+}
+
+function buildVariant(key){
+  const cfg = WF[key];
+  const tabsEl = document.getElementById('tabs' + key);
+  cfg.tabs.forEach((t, i) => {
+    const b = document.createElement('button');
+    b.className = 'utab';
+    b.type = 'button';
+    b.tabIndex = -1;
+    b.setAttribute('aria-pressed', String(i === 0));
+    b.innerHTML =
+      (t.b ? `<span class="teambadge" style="background:${t.c}">${t.b}</span>` : '') +
+      `<span>${t.l}</span>` +
+      (t.fav ? '<span class="fav" title="Favorite">\u2605</span>' : '');
+    b.addEventListener('click', () => {
+      if (b.getAttribute('aria-pressed') === 'true') return;
+      [...tabsEl.children].forEach(x => x.setAttribute('aria-pressed','false'));
+      b.setAttribute('aria-pressed','true');
+      swapRow(document.getElementById('row' + key), cfg.content[t.l]);
+    });
+    tabsEl.appendChild(b);
+  });
+
+  const rowEl = document.getElementById('row' + key);
+  rowEl.dataset.variant = key;
+  fillVariantRow(rowEl, cfg.content[cfg.tabs[0].l]);
+  return {tabs:tabsEl, row:rowEl};
+}
+
+/* ---------- build rails ---------- */
+const row = document.getElementById('row');
+ITEMS.forEach(it => {
+  const b = document.createElement('button');
+  b.className = 'card';
+  b.setAttribute('role','option');
+  b.setAttribute('aria-selected','false');
+  b.tabIndex = -1;
+  b.innerHTML = `
+    <div class="poster">
+      <img class="poster-art" src="${it.art}" alt="">
+      <div class="plockup">
+        <div class="bar"><i style="width:${Math.round(it.prog*100)}%"></i></div>
+      </div>
+    </div>
+    <div class="cardmeta">
+      <p class="cardtitle mq"><span>${it.title}</span></p>
+      <p class="cardstatus">${LEAGUES.has(it.league) ? it.league + " \u00b7 " : ""}${it.status}</p>
+    </div>`;
+  row.appendChild(b);
+});
+
+const pnav = document.getElementById('pnav');
+PNAV.forEach(t => {
+  const b = document.createElement('button');
+  b.className = 'ptile';
+  b.setAttribute('role','option');
+  b.setAttribute('aria-selected','false');
+  b.tabIndex = -1;
+  b.innerHTML = t.icon
+    ? `<span class="hubs"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="2" width="8" height="8" rx="1.5"/><rect x="14" y="2" width="8" height="8" rx="1.5"/><rect x="2" y="14" width="8" height="8" rx="1.5"/><circle cx="18" cy="18" r="4"/></svg>${t.label}</span>`
+    : `<span class="${t.cls}">${t.label}</span>`;
+  pnav.appendChild(b);
+});
+
+const cliptabs = document.getElementById('cliptabs');
+CLIP_TABS.forEach((t,i) => {
+  const b = document.createElement('button');
+  b.className = 'tab';
+  b.type = 'button';
+  b.setAttribute('aria-pressed', String(i === 0));
+  b.tabIndex = -1;
+  b.textContent = t;
+  b.addEventListener('click', () => {
+    if (b.getAttribute('aria-pressed') === 'true') return;
+    [...cliptabs.children].forEach(x => x.setAttribute('aria-pressed','false'));
+    b.setAttribute('aria-pressed','true');
+    const names = CLIP_SETS[t];
+    [...clips.children].forEach((card, i) => {
+      const label = names[i];
+      card.querySelector('.cliptitle span').textContent =
+        t === "Post-Game Interviews" ? label + " \u00b7 " + CLIPS[i].team
+      : t === "Press Conferences"    ? label + " \u00b7 " + CLIPS[i].team
+      : label;
+    });
+    afterSwap(clips);
+  });
+  cliptabs.appendChild(b);
+});
+
+const clips = document.getElementById('clips');
+CLIPS.forEach(c => {
+  const b = document.createElement('button');
+  b.className = 'clip';
+  b.setAttribute('role','option');
+  b.setAttribute('aria-selected','false');
+  b.tabIndex = -1;
+  b.innerHTML = `
+    <div class="thumb">
+      <img src="${c.art}" alt="">
+      <span class="dur">${c.dur}</span>
+    </div>
+    <div class="clipmeta">
+      <p class="cliptitle mq"><span>${c.title}</span></p>
+      <p class="clipdate">${c.date}</p>
+    </div>`;
+  clips.appendChild(b);
+});
+
+const V2b = buildVariant('2b');
+const V1a = buildVariant('1a');
+const V2a = buildVariant('2a');
+
+const cw = document.getElementById('cw');
+CW.forEach(it => {
+  const b = document.createElement('button');
+  b.className = 'cwcard';
+  b.setAttribute('role','option');
+  b.setAttribute('aria-selected','false');
+  b.tabIndex = -1;
+  b.innerHTML = `
+    <div class="cwposter" style="background:${it.art}">
+      <div class="ph">artwork pending</div>
+      <div class="cwbar"><i style="width:${Math.round(it.prog*100)}%"></i></div>
+    </div>
+    <p class="cwmeta mq"><span>${it.meta}</span></p>`;
+  cw.appendChild(b);
+});
+
+function afterSwap(rowEl){
+  const z = ZONES.find(z => z.el === rowEl);
+  if (z){ z.nodes = [...rowEl.querySelectorAll(z.items)]; z.i = 0; }
+  rowEl.scrollTo({left:0, behavior:'smooth'});
+  measure();
+  paint();
+}
+function swapRow(rowEl, titles){
+  fillVariantRow(rowEl, titles);
+  afterSwap(rowEl);
+}
+
+/* ---------- D-pad focus model ----------
+   Zones stack vertically; Up/Down crosses zones, Left/Right moves within one.
+   Nothing here writes to the hero — the hero is a fixed unit.              */
+const ZONES = [
+  {el:document.querySelector('.navlinks'), items:'.navlink', scroll:false},
+  {el:document.querySelector('.buttons'),  items:'button',   scroll:false},
+  {el:row,   items:'.card',   scroll:true},
+  {el:pnav,      items:'.ptile',  scroll:true},
+  {el:cliptabs,  items:'.tab',    scroll:false, skipOnDown:true},
+  {el:clips,     items:'.clip',   scroll:true},
+  {el:V2b.tabs,  items:'.utab',   scroll:false, skipOnDown:true},
+  {el:V2b.row,   items:'.clip',   scroll:true},
+  {el:V1a.tabs,  items:'.utab',   scroll:false, skipOnDown:true},
+  {el:V1a.row,   items:'.clip',   scroll:true},
+  {el:V2a.tabs,  items:'.utab',   scroll:false, skipOnDown:true},
+  {el:V2a.row,   items:'.clip',   scroll:true},
+  {el:cw,        items:'.cwcard', scroll:true}
+];
+ZONES.forEach(z => { z.nodes = [...z.el.querySelectorAll(z.items)]; z.i = 0; });
+
+let zone = 2;                 // start on Live Lineup
+const stage = document.getElementById('stage');
+
+let dir = 0;   // +1 moving right, -1 moving left, 0 = no horizontal travel
+function paint(){
+  ZONES.forEach((z, zi) => {
+    z.nodes.forEach((n, ni) => {
+      const on = zi === zone && ni === z.i;
+      n.setAttribute('aria-selected', String(on));
+      n.classList.toggle('focused', on);
+    });
+  });
+  document.querySelectorAll('.mq.run').forEach(m => {
+    m.classList.remove('run');
+    m.style.removeProperty('--mq-dist');
+    m.style.removeProperty('--mq-dur');
+  });
+
+  const z = ZONES[zone], n = z.nodes[z.i];
+  if (!n) return;
+
+  n.querySelectorAll('.mq').forEach(m => {
+    const inner = m.firstElementChild;
+    const over = inner.scrollWidth - m.clientWidth;
+    if (over > 1){
+      m.style.setProperty('--mq-dist', over + 'px');
+      m.style.setProperty('--mq-dur', Math.max(2.2, over / 90 + 1.6).toFixed(1) + 's');
+      m.classList.add('run');
+    }
+  });
+  if (z.scroll) n.scrollIntoView({
+    block:'nearest',
+    inline: dir > 0 ? 'end' : dir < 0 ? 'start' : 'nearest',
+    behavior:'smooth'
+  });
+  const r = n.getBoundingClientRect(), s = stage.getBoundingClientRect();
+  const k = s.height / 1080;
+  if (r.top < s.top + 80*k)        stage.scrollBy({top:(r.top - s.top - 140*k)/k, behavior:'smooth'});
+  if (r.bottom > s.bottom - 40*k)  stage.scrollBy({top:(r.bottom - s.bottom + 100*k)/k, behavior:'smooth'});
+}
+
+function move(dz, di){
+  dir = di;
+  if (dz){
+    dir = 0;
+    let t = zone + dz;
+    // skip empty zones, and skip sub-navs when travelling downward —
+    // they stay reachable on the way back up
+    while (t >= 0 && t < ZONES.length &&
+           (!ZONES[t].nodes.length || (dz > 0 && ZONES[t].skipOnDown))) t += dz;
+    if (t < 0 || t >= ZONES.length) return;
+    zone = t;
+  }
+  if (di){
+    const z = ZONES[zone];
+    z.i = Math.max(0, Math.min(z.nodes.length - 1, z.i + di));
+  }
+  paint();
+}
+
+addEventListener('keydown', e => {
+  switch(e.key){
+    case 'ArrowRight': e.preventDefault(); move(0, 1); break;
+    case 'ArrowLeft':  e.preventDefault(); move(0,-1); break;
+    case 'ArrowDown':  e.preventDefault(); move(1, 0); break;
+    case 'ArrowUp':    e.preventDefault(); move(-1,0); break;
+    case 'Enter':
+    case ' ':          e.preventDefault(); ZONES[zone].nodes[ZONES[zone].i]?.click(); break;
+    case 'Home':       e.preventDefault(); dir = -1; ZONES[zone].i = 0; paint(); break;
+    case 'End':        e.preventDefault(); dir =  1; ZONES[zone].i = ZONES[zone].nodes.length-1; paint(); break;
+  }
+});
+
+/* pointer keeps working, and moves the d-pad cursor to match */
+ZONES.forEach((z, zi) => z.nodes.forEach((n, ni) =>
+  n.addEventListener('click', () => { dir = 0; zone = zi; z.i = ni; paint(); })));
+
+/* hero controls — local state only */
+['addBtn','bellBtn'].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener('click', () => {
+    const on = el.getAttribute('aria-pressed') === 'true';
+    el.setAttribute('aria-pressed', String(!on));
+    el.classList.toggle('on', !on);
+  });
+});
+document.getElementById('watchBtn').addEventListener('click', function(){
+  this.style.transform = 'scale(.96)';
+  setTimeout(() => this.style.transform = '', 140);
+});
+
+/* live progress drift */
+setInterval(() => {
+  [...row.children].forEach((c, i) => {
+    ITEMS[i].prog = Math.min(1, ITEMS[i].prog + 0.0012);
+    c.querySelector('.bar i').style.width = (ITEMS[i].prog * 100).toFixed(1) + '%';
+  });
+}, 3000);
+
+function fit(){
+  const s = Math.min(innerWidth/1920, innerHeight/1080);
+  document.getElementById('stage').style.transform = 'scale(' + s + ')';
+}
+function measure(){
+  document.querySelectorAll('.mq').forEach(m => {
+    const over = m.firstElementChild.scrollWidth - m.clientWidth;
+    m.classList.toggle('over', over > 1);
+  });
+}
+addEventListener('resize', () => { fit(); measure(); });
+fit();
+measure();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+paint();
+</script>
+</body>
+</html>
